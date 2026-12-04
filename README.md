@@ -1,27 +1,27 @@
-# ◈ BIM2PM // BIM-to-Prefab Intelligence Engine
+# ◈ BIM2PM // AI-Enabled BIM-to-Prefab Engine
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-0F172A?logo=python&logoColor=38BDF8)
+![AI-Enabled](https://img.shields.io/badge/AI--Enabled-Google%20Gemini-0F172A?logo=googlegemini&logoColor=818CF8)
+![openBIM](https://img.shields.io/badge/openBIM-IfcOpenShell-0F172A?logoColor=38BDF8)
 ![Streamlit](https://img.shields.io/badge/Interface-Streamlit-0F172A?logo=streamlit&logoColor=FF4B4B)
-![openBIM](https://img.shields.io/badge/Parser-IfcOpenShell-0F172A?logoColor=38BDF8)
-![Gemini AI](https://img.shields.io/badge/Intelligence-Google%20Gemini-0F172A?logoColor=818CF8)
+![Python](https://img.shields.io/badge/Python-3.10%2B-0F172A?logo=python&logoColor=38BDF8)
 
 > **Raw BIM models were built for designers, not factories.**  
-> **BIM2PM** is an intelligent translation layer that decodes complex openBIM (`.ifc`) geometry and fragmented project schedules into clean, human-readable, factory-ready release data for offsite prefabrication.
+> **BIM2PM** is an **AI-enabled** intelligence layer that transforms complex openBIM (`.ifc`) models and fragmented project schedules into clean, human-readable, factory-ready release data for next-gen prefabrication.
 
 ## Live Prototype
 
-* **Launch App:** `https://bim2pm-release-gate.streamlit.app/` (no API key or local setup required)
-* **One-Click Demo:** Click **Use Sample Data** in the top bar to test the engine immediately on the bundled openBIM model in `sample_data/`.
+* **Launch App:** `[https://bim2pm-release-gate.streamlit.app/]` (live & AI-connected; no API key or setup required)
+* **One-Click Demo:** Hit **Use Sample Data** in the top bar to run the engine immediately on the bundled openBIM model in `sample_data/`.
 
-*(Hosted on Streamlit Community Cloud; allow 10 to 15 seconds for wake-up if idle.)*
+*(Hosted on Streamlit Community Cloud; allow 10 to 15 seconds for cold-start wake-up if idle.)*
 
 ## Core Capabilities
 
+* **AI-Enabled Data Translation:** Powered by Google Gemini (`google-genai`) and strict Pydantic schemas to autonomously classify incoming files, map messy spreadsheet headers, and synthesize executive Release Briefs.
 * **Direct openBIM Decoding:** Parses native `.ifc` models via `IfcOpenShell`, extracting prefab elements, normalising units to metres, and recovering material layer thicknesses automatically.
-* **AI-Powered Translation:** Uses Google Gemini (`google-genai`) and Pydantic schemas to classify incoming files, map inconsistent spreadsheet headers, and generate executive Release Briefs.
 * **Multi-Source Fusion:** Merges BIM geometry with CDE registers, council consent trackers, 5D cost schedules, 4D programmes, and RFI logs into one unified dataset keyed by `Element_ID`.
 * **Automated NZ Release Gate:** Audits every unit against ISO 19650 naming rules, CDE status, crane/Hiab lift caps, lead times, and statutory NZTA VDAM transport limits.
-* **Smart Batching & RFI Lock:** Groups identical units into factory production batches, automatically holds elements linked to open RFIs, and exports clean `.csv` schedules.
+* **Smart Batching & RFI Lock:** Clusters identical units into factory production batches, automatically freezes elements linked to open RFIs, and exports clean `.csv` schedules.
 
 ## Factory Envelopes & Statutory Transport Checks
 
@@ -40,10 +40,10 @@
 
 ## How It Works
 
-1. **Smart Intake:** Click **Use Sample Data** or drop `.ifc` and `.csv` files; the engine detects file roles and flags missing release fields upfront.
-2. **Trim & Map:** Strips non-prefab clutter (furniture, fixtures, lighting) and aligns custom columns with one click via Gemini AI.
-3. **Factory Ready Gate:** Runs deterministic geometry, weight, ISO 19650, consent, and lead-time checks, then clusters identical units into manufacturing batches.
-4. **RFI Lock & Release Brief:** Holds units tied to active RFIs, records formal sign-off, exports factory CSVs, and generates an AI readiness brief.
+1. **Smart Intake:** Click **Use Sample Data** or drop `.ifc` and `.csv` files; the AI engine detects file roles and flags missing release fields upfront.
+2. **Trim & Map:** Strips non-prefab noise (furniture, fixtures, lighting) and aligns custom columns in one click with Gemini AI.
+3. **Factory Ready Gate:** Runs deterministic geometry, weight, ISO 19650, consent, and lead-time checks, then groups identical units into manufacturing batches.
+4. **RFI Lock & AI Release Brief:** Holds units tied to active RFIs, records formal sign-off, exports factory CSVs, and generates an AI readiness brief.
 
 ## Local Setup (Optional)
 
