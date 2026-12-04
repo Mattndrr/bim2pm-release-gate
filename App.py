@@ -2,6 +2,7 @@ import html
 import io
 import json
 import os
+from pathlib import Path
 import re
 import tempfile
 from datetime import datetime, timedelta
@@ -387,6 +388,8 @@ st.markdown(
 )
 
 MODEL_ID = "gemini-3.5-flash-lite"
+SAMPLE_DATA_DIR = Path(__file__).resolve().parent / "sample_data"
+SAMPLE_IFC_PATH = SAMPLE_DATA_DIR / "LND-ARC-ZZ-01-M3-A-0001.ifc"
 
 ISO_PATTERN = re.compile(
     r"^[A-Z0-9]+-[A-Z0-9]+-[A-Z0-9]+-[A-Z0-9]+-[A-Z0-9]+-[A-Z0-9]+-[0-9]{4}\.[a-z0-9]+$"
@@ -1768,13 +1771,52 @@ def render_intake_card(
     st.markdown(card_html, unsafe_allow_html=True)
 
 
-# --- Multi-File Upload Bar ---
+def load_sample_sources() -> list[tuple[str, bytes, bool]]:
+    sources: list[tuple[str, bytes, bool]] = []
+    if SAMPLE_IFC_PATH.exists():
+        sources.append((SAMPLE_IFC_PATH.name, SAMPLE_IFC_PATH.read_bytes(), True))
+    if SAMPLE_DATA_DIR.exists():
+        for csv_path in sorted(SAMPLE_DATA_DIR.glob("*.csv")):
+            sources.append((csv_path.name, csv_path.read_bytes(), False))
+    return sources
+
+
+# --- Multi-File Upload Bar + Sample Data Button ---
+if "use_sample_data" not in st.session_state:
+    st.session_state["use_sample_data"] = False
+
 with st.container(border=True):
-    uploaded_files = st.file_uploader(
-        "Upload openBIM models (.ifc) or project CSVs (Revit takeoff, CDE / Consent supplement, or RFI logs)",
-        type=["csv", "ifc"],
-        accept_multiple_files=True,
-    )
+    u_col, b_col = st.columns([3.4, 1], vertical_alignment="center")
+    with u_col:
+        uploaded_files = st.file_uploader(
+            "Upload openBIM models (.ifc) or project CSVs (Revit takeoff, CDE / Consent supplement, or RFI logs)",
+            type=["csv", "ifc"],
+            accept_multiple_files=True,
+        )
+    with b_col:
+        if st.button("Use Sample Data", type="primary", use_container_width=True):
+            st.session_state["use_sample_data"] = True
+            st.rerun()
+        if st.session_state["use_sample_data"] and not uploaded_files:
+            if st.button("Clear Sample", use_container_width=True):
+                st.session_state["use_sample_data"] = False
+                st.rerun()
+
+if uploaded_files:
+    st.session_state["use_sample_data"] = False
+
+active_sources: list[tuple[str, bytes, bool]] = []
+using_sample = False
+
+if uploaded_files:
+    for f in uploaded_files:
+        active_sources.append((f.name, f.getvalue(), f.name.lower().endswith(".ifc")))
+elif st.session_state["use_sample_data"]:
+    using_sample = True
+    active_sources = load_sample_sources()
+    if not active_sources:
+        st.error(f"Sample file not found at `{SAMPLE_IFC_PATH}`. Confirm it is committed in `sample_data/`.")
+        st.session_state["use_sample_data"] = False
 
 df = None
 trim_stats = None
@@ -1787,38 +1829,40 @@ primary_ifc_meta = None
 trim_out_of_envelope = False
 merge_notes = []
 
-if uploaded_files:
+if active_sources:
+    if using_sample:
+        st.caption(f"Loaded sample dataset from `sample_data/{SAMPLE_IFC_PATH.name}` for quick review.")
+
     st.markdown('<div class="sec-title">1. Smart Intake</div>', unsafe_allow_html=True)
 
     parsed_uploads = []
-    for f in uploaded_files:
-        is_ifc = f.name.lower().endswith(".ifc")
+    for fname, fbytes, is_ifc in active_sources:
         ifc_meta = None
 
         if is_ifc:
             if not HAS_IFCOPENSHELL:
                 st.error(
-                    f"Cannot read `{f.name}` because `ifcopenshell` is not installed. "
+                    f"Cannot read `{fname}` because `ifcopenshell` is not installed. "
                     "Run `python -m pip install ifcopenshell` in your terminal and restart Streamlit."
                 )
                 continue
             try:
-                with st.spinner(f"Parsing openBIM model {f.name} via IfcOpenShell..."):
-                    raw_df, ifc_meta = parse_ifc_bytes_to_df(f.getvalue(), f.name)
+                with st.spinner(f"Parsing openBIM model {fname} via IfcOpenShell..."):
+                    raw_df, ifc_meta = parse_ifc_bytes_to_df(fbytes, fname)
                 if raw_df.empty:
-                    st.warning(f"No prefab building elements were found inside `{f.name}`.")
+                    st.warning(f"No prefab building elements were found inside `{fname}`.")
                     continue
             except Exception as exc:
-                st.error(f"Failed to parse IFC file `{f.name}`: {exc}")
+                st.error(f"Failed to parse IFC file `{fname}`: {exc}")
                 continue
         else:
             try:
-                raw_df = pd.read_csv(f)
+                raw_df = pd.read_csv(io.BytesIO(fbytes))
             except Exception as exc:
-                st.error(f"Failed to read CSV `{f.name}`: {exc}")
+                st.error(f"Failed to read CSV `{fname}`: {exc}")
                 continue
 
-        fkey = f"{f.name}_{f.size}"
+        fkey = f"{fname}_{len(fbytes)}"
         assess_key = f"assess_v6_{fkey}"
 
         if assess_key not in st.session_state:
@@ -1833,10 +1877,10 @@ if uploaded_files:
                 )
             elif has_api_key():
                 try:
-                    with st.spinner(f"Scanning {f.name} with Gemini AI..."):
-                        st.session_state[assess_key] = detect_file_type_with_gemini(raw_df, f.name)
+                    with st.spinner(f"Scanning {fname} with Gemini AI..."):
+                        st.session_state[assess_key] = detect_file_type_with_gemini(raw_df, fname)
                 except Exception as exc:
-                    st.error(f"AI intake failed for {f.name}: {exc}")
+                    st.error(f"AI intake failed for {fname}: {exc}")
                     st.session_state[assess_key] = None
             else:
                 st.session_state[assess_key] = None
@@ -1849,11 +1893,11 @@ if uploaded_files:
 
         chosen_route = st.session_state[route_key]
         if assessment is not None:
-            assessment_summaries.append({"file": f.name, **assessment.model_dump()})
+            assessment_summaries.append({"file": fname, **assessment.model_dump()})
 
         parsed_uploads.append(
             {
-                "name": f.name,
+                "name": fname,
                 "fkey": fkey,
                 "route_key": route_key,
                 "raw_df": raw_df,
@@ -2022,7 +2066,7 @@ if uploaded_files:
         merge_notes.append(f"Enriched with **{supp_name}** ({filled} units matched by Element_ID)")
 
 else:
-    st.info("Upload an `.ifc` openBIM model or project CSVs above to start the Release Gate.")
+    st.info("Click **Use Sample Data** or upload an `.ifc` openBIM model or project CSVs above to start the Release Gate.")
     st.stop()
 
 # --- Configurable NZ Gate & Factory Envelope Thresholds ---
