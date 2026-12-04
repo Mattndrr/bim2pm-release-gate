@@ -1773,9 +1773,9 @@ def render_intake_card(
 
 def load_sample_sources() -> list[tuple[str, bytes, bool]]:
     sources: list[tuple[str, bytes, bool]] = []
-    if SAMPLE_IFC_PATH.exists():
-        sources.append((SAMPLE_IFC_PATH.name, SAMPLE_IFC_PATH.read_bytes(), True))
     if SAMPLE_DATA_DIR.exists():
+        for ifc_path in sorted(SAMPLE_DATA_DIR.glob("*.ifc")):
+            sources.append((ifc_path.name, ifc_path.read_bytes(), True))
         for csv_path in sorted(SAMPLE_DATA_DIR.glob("*.csv")):
             sources.append((csv_path.name, csv_path.read_bytes(), False))
     return sources
