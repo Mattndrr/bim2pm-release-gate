@@ -607,7 +607,7 @@ st.markdown(
     f'production-ready prefab batches. Gemini AI sorts mixed uploads, maps inconsistent headers, '
     f'and writes a plain-English Release Brief; every <strong>Ready, Warning, On Hold, or Blocked</strong> '
     f'result is calculated by deterministic rules against ISO 19650, NZTA VDAM transport limits, '
-    f'NZ consent checks, and your factory limits.'
+    f'NZ consent checks, and the factory limits.'
     f'</p>'
     f'</div>'
     f'<div class="pill-row">{ifc_status_html}{ai_status_html}</div>'
