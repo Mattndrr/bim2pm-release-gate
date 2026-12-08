@@ -58,15 +58,15 @@ st.markdown(
         .hero-header {
             display: flex;
             justify-content: space-between;
-            align-items: center;
-            gap: 1rem;
-            padding: 1.15rem 1.5rem;
+            align-items: flex-start;
+            gap: 1.25rem;
+            padding: 1.2rem 1.5rem;
             background: rgba(255, 255, 255, 0.92);
             backdrop-filter: blur(12px);
             border: 1px solid #E2E8F0;
             border-radius: 16px;
             margin-top: 0.25rem;
-            margin-bottom: 1.35rem;
+            margin-bottom: 0.85rem;
             box-shadow:
                 0 1px 2px rgba(15, 23, 42, 0.04),
                 0 10px 28px -12px rgba(15, 23, 42, 0.08);
@@ -114,9 +114,32 @@ st.markdown(
 
         .brand-sub {
             font-size: 0.86rem;
+            color: #475569;
+            margin: 0.22rem 0 0 0;
+            font-weight: 500;
+        }
+
+        .brand-desc {
+            font-size: 0.79rem;
             color: #64748B;
-            margin: 0.2rem 0 0 0;
+            margin: 0.45rem 0 0 0;
+            line-height: 1.55;
+            max-width: 780px;
             font-weight: 400;
+        }
+
+        .brand-desc strong {
+            color: #334155;
+            font-weight: 600;
+        }
+
+        .brand-desc code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            background: #F1F5F9;
+            color: #0369A1;
+            padding: 0.08rem 0.35rem;
+            border-radius: 5px;
         }
 
         .pill-row {
@@ -124,6 +147,8 @@ st.markdown(
             gap: 0.5rem;
             align-items: center;
             flex-wrap: wrap;
+            flex-shrink: 0;
+            padding-top: 0.1rem;
         }
 
         .status-pill {
@@ -577,11 +602,40 @@ st.markdown(
     f'<h1 class="brand-title">BIM2PM</h1>'
     f'</div>'
     f'<p class="brand-sub">Smart Prefab Intake &amp; Release Gate</p>'
+    f'<p class="brand-desc">'
+    f'Turns raw openBIM (<code>.ifc</code>) models and messy project spreadsheets into clear, '
+    f'production-ready prefab batches. Gemini AI sorts mixed uploads, maps inconsistent headers, '
+    f'and writes a plain-English Release Brief; every <strong>Ready, Warning, On Hold, or Blocked</strong> '
+    f'result is calculated by deterministic rules against ISO 19650, NZTA VDAM transport limits, '
+    f'NZ consent checks, and your factory limits.'
+    f'</p>'
     f'</div>'
     f'<div class="pill-row">{ifc_status_html}{ai_status_html}</div>'
     f'</div>',
     unsafe_allow_html=True,
 )
+
+with st.expander("Standards & rules checked for the final result", expanded=False):
+    st.markdown(
+        """
+| Data Checked | Standard / Reference | What BIM2PM Checks | Impact on Final Result |
+| :--- | :--- | :--- | :--- |
+| **openBIM Geometry & Units** | **buildingSMART IFC (ISO 16739)** | Extracts prefab classes (`IfcWall`, `IfcSlab`, `IfcBeam`, `IfcColumn`, etc.) via `IfcOpenShell`, converts units to metres/kg, and checks for zero or negative sizes | Zero or negative dimensions trigger **Blocked** |
+| **Element Traceability (`Element_ID`)** | **Prefab Release Control** | Confirms every prefab unit has a non-empty, unique `Element_ID` | Missing or duplicate ID triggers **Blocked** |
+| **Document Naming (`File_Name`)** | **ISO 19650-2** | Validates 7-field naming (`A-B-C-D-E-F-0001.ext`) and rejects spaces or `"FINAL"` / `"REV"` tags | Non-compliant file name triggers **Blocked** |
+| **Design Freeze (`CDE_Status`)** | **ISO 19650 CDE Workflow** | Requires model status to be `Submitted` or `Published` before factory release | WIP or unapproved status triggers **Blocked** |
+| **Road Transport Envelope (`L / W / H`)** | **NZTA VDAM Rule 2016** | Cat 1 Overdimension (`W > 2.55 m` or `L > 12.60 m`, permit/panels); Cat 2+ Pilot & Auckland motorway limit (`W > 3.10 m` or `H > 4.30 m`) | Exceeding road limits triggers **Warning** |
+| **Factory Envelope & Lifting (`L / W / H / Weight_kg`)** | **Configurable Factory & Crane Presets** | Checks unit dimensions and weight against your chosen prefab preset (e.g., 2D Panel, Cassette, Volumetric Module) and max site crane/Hiab lift | Zero/negative weight triggers **Blocked**; exceeding envelope or crane limit triggers **Warning** |
+| **Building Consent (`Consent_Docs`)** | **NZ Building Consent Sign-Off** | Confirms council consent documentation is marked `Complete` prior to release | Incomplete consent docs trigger **Blocked** |
+| **Sequencing & Lead Time (`Planned_Install_Date`)** | **4D Factory Programme Window** | Flags past install dates or dates inside the minimum factory lead-time window (10 to 28 days by preset) | Past date or tight lead time triggers **Warning** |
+| **Open Queries & Clashes (RFIs)** | **Design Freeze / RFI Linkage** | Scans uploaded RFI/clash logs or pasted notes for matching `Element_ID`s and high-risk flags (structural, clash, fire, consent, overdue) | Linked open RFI sets unit to **On Hold (RFI Link)** |
+"""
+    )
+    st.caption(
+        "AI vs. Rules: Gemini AI (with Pydantic schemas) only handles file intake, spreadsheet column mapping, "
+        "and drafting the Release Brief. Final release statuses are never guessed by AI; if a column is missing "
+        "from your upload, that check is explicitly marked Skipped rather than assumed to pass."
+    )
 
 
 # --- Direct openBIM (.ifc) Parsing Engine ---
