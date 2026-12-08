@@ -603,7 +603,7 @@ st.markdown(
     f'</div>'
     f'<p class="brand-sub">Smart Prefab Intake &amp; Release Gate</p>'
     f'<p class="brand-desc">'
-    f'Turns raw openBIM (<code>.ifc</code>) models and messy project spreadsheets into clear, '
+    f'Turns raw openBIM (<code>.ifc</code>) models and messy project spreadsheets (CSV) into clear, '
     f'production-ready prefab batches. Gemini AI sorts mixed uploads, maps inconsistent headers, '
     f'and writes a plain-English Release Brief; every <strong>Ready, Warning, On Hold, or Blocked</strong> '
     f'result is calculated by deterministic rules against ISO 19650, NZTA VDAM transport limits, '
